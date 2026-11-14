@@ -31,3 +31,15 @@ fn the_words_of_such_a_keyword_alone_are_still_not_an_injection() {
         assert_eq!(fingerprint(input), None, "{input:?}");
     }
 }
+
+#[test]
+fn into_outfile_is_recognized_in_any_case() {
+    for (input, expected) in [
+        ("1 INTO OUTFILE 'a'", "1ks"),
+        ("1 into outfile 'a'", "1ks"),
+        ("1 Into Outfile 1", "1k1"),
+        ("1 into dumpfile 'a'", "1ks"),
+    ] {
+        assert_eq!(fingerprint(input).as_deref(), Some(expected), "{input:?}");
+    }
+}
