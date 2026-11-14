@@ -3,11 +3,11 @@ resolver = "2"
 members = ["libinjectionrs", "comparison-bin", "benches"]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 authors = ["William Saar <william@saar.se>"]
 license = "BSD-3-Clause"
-repository = "https://github.com/saarw/libinjectionrs"
+repository = "https://github.com/marcsvll/libinjectionrs"
 
 [workspace.dependencies]
 bitflags = "2.6"
