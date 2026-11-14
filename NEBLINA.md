@@ -4,8 +4,17 @@
 (<https://github.com/marcsvll/zentinel-modsec>) builds, maintained as that project's own
 code. It started from <https://github.com/saarw/libinjectionrs> at `a43ca33`, the commit
 published as `libinjectionrs` 0.1.1 on crates.io, a translation of the C libinjection at
-`85e252a` (the `libinjection-c` submodule). The license is unchanged (BSD-3-Clause,
-`LICENSE`).
+`85e252a`. The license is unchanged (BSD-3-Clause, `LICENSE`).
+
+The crate builds from what is committed here and nothing else. Upstream kept the C
+library as a git submodule and generated the keyword tables from it in a build script
+when the checkout was there; a build of this crate as a git dependency therefore
+cloned the C library too. Since 0.2.1 the committed tables
+(`libinjectionrs/src/sqli/generated_data.rs`, byte for byte what the script produced)
+are the only source, the build script is gone, and the C library is fetched by
+`fetch-c.sh` (by commit, sha256 checked, not committed) for the test suite alone. To
+regenerate the tables from another version of the C library, the script is
+`libinjectionrs/build.rs` at tag `neblina-libinjectionrs-v0.2.0`.
 
 Versions are this fork's own, tagged `neblina-libinjectionrs-v<major>.<minor>.<patch>`.
 A change in what is detected is a minor version. Each change is one commit with a
@@ -14,7 +23,7 @@ what the C library returns: the engine's repository has the comparison with the 
 library (`differential/` there), which is how the defects below were found.
 
 ```
-git submodule update --init     # the C library's test vectors, used by the test suite
+./fetch-c.sh                    # the C library's test vectors, used by the test suite
 ./gate.sh                       # what every commit pushed here has passed
 ```
 
@@ -29,6 +38,7 @@ gives.
 |---|---|---|
 | 0.2.0 | `libinjectionrs: keywords of three words are assembled, as in C` | `IN BOOLEAN MODE`, `LOCK IN SHARE MODE`, `CREATE OR REPLACE` and the like never formed, so inputs such as `1' IN BOOLEAN MODE) AND 1` were not reported. |
 | 0.2.0 | `libinjectionrs: INTO OUTFILE is recognized in any case, as in C` | `1 into outfile 'a'` was let through; only upper-case `INTO` was recognized. |
+| 0.2.1 | `libinjectionrs: build from the committed tables; the C library is no longer a submodule` | No change in what is detected. The build reads nothing outside the crate and has no build script. |
 
 ## Known differences from the C library, kept
 

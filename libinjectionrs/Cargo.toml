@@ -9,15 +9,11 @@ description = "Rust port of libinjection - SQL/XSS injection detection library"
 readme = "README.md"
 keywords = ["security", "sql-injection", "xss", "detection", "web-security"]
 categories = ["web-programming", "parser-implementations"]
-# Include generated data file and workspace README in published package  
-include = ["src/**/*", "build.rs", "Cargo.toml", "README.md"]
+include = ["src/**/*", "Cargo.toml", "README.md"]
 
 [dependencies]
 bitflags = { workspace = true }
 smallvec = { workspace = true, optional = true }
-
-[build-dependencies]
-serde_json = "1.0"
 
 [dev-dependencies]
 urlencoding = "2.0"

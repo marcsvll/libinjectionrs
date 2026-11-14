@@ -87,5 +87,6 @@ gmon.out
 /doc/
 /docs/target/
 
-# Note: libinjection-c/ is a git submodule and has its own .gitignore files
+# The C library, fetched by fetch-c.sh for the test suite (NEBLINA.md); not committed
+/libinjection-c/
 
