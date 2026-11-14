@@ -52,6 +52,10 @@ mod tests;
 #[cfg(test)]
 mod final_test;
 
+#[cfg(test)]
+#[allow(clippy::panic)]
+mod neblina_tests;
+
 
 
 

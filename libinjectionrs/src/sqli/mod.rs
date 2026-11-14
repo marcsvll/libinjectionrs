@@ -533,9 +533,16 @@ impl<'a> SqliState<'a> {
                         let merged_original = format!("{} {}", a_val, b_val);
                         let merged_upper = merged_original.to_ascii_uppercase();
                         
-                        let lookup_result = sqli_data::lookup_word(&merged_upper);
+                        // C merges whenever the pair is in the keyword table (`ch != CHAR_NULL`),
+                        // whatever its type: entries such as "IN BOOLEAN" or "LOCK IN" are typed
+                        // as plain words and exist so that "IN BOOLEAN MODE" and "LOCK IN SHARE
+                        // MODE" can be assembled one word at a time.
+                        let in_table = sqli_data::SQL_KEYWORDS
+                            .binary_search_by(|k| k.word.cmp(merged_upper.as_str()))
+                            .is_ok();
                         
-                        if lookup_result != TokenType::Bareword {
+                        if in_table {
+                            let lookup_result = sqli_data::lookup_word(&merged_upper);
                             // Update the first token with merged value and new type
                             self.token_vec[left].token_type = lookup_result;
                             // Update the value - store the original case version, not uppercase
