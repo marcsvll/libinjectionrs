@@ -39,6 +39,7 @@ gives.
 | 0.2.0 | `libinjectionrs: keywords of three words are assembled, as in C` | `IN BOOLEAN MODE`, `LOCK IN SHARE MODE`, `CREATE OR REPLACE` and the like never formed, so inputs such as `1' IN BOOLEAN MODE) AND 1` were not reported. |
 | 0.2.0 | `libinjectionrs: INTO OUTFILE is recognized in any case, as in C` | `1 into outfile 'a'` was let through; only upper-case `INTO` was recognized. |
 | 0.2.1 | `libinjectionrs: build from the committed tables; the C library is no longer a submodule` | No change in what is detected. The build reads nothing outside the crate and has no build script. |
+| 0.2.2 | `libinjectionrs: keyword lookups allocate nothing` | No change in what is detected. Every word looked up in the keyword table made an upper-case copy on the heap, every fingerprint check made two, and every pair of adjacent words two more; the table is now searched without case and the merged pair is built on the stack. |
 
 ## Known differences from the C library, kept
 

@@ -527,28 +527,22 @@ impl<'a> SqliState<'a> {
                     let sz3 = sz1 + sz2 + 1; // +1 for space in the middle
                     
                     if sz3 < 32 { // make sure there is room for ending null
-                        // Create merged string: a.val + ' ' + b.val
-                        let a_val = self.token_vec[left].value_as_str();
-                        let b_val = self.token_vec[left + 1].value_as_str();
-                        let merged_original = format!("{} {}", a_val, b_val);
-                        let merged_upper = merged_original.to_ascii_uppercase();
+                        // The merged value, a.val + ' ' + b.val, on the stack: sz3 < 32.
+                        let mut merged = [0u8; 32];
+                        merged[..sz1].copy_from_slice(&self.token_vec[left].val[..sz1]);
+                        merged[sz1] = b' ';
+                        merged[sz1 + 1..sz3].copy_from_slice(&self.token_vec[left + 1].val[..sz2]);
                         
                         // C merges whenever the pair is in the keyword table (`ch != CHAR_NULL`),
                         // whatever its type: entries such as "IN BOOLEAN" or "LOCK IN" are typed
                         // as plain words and exist so that "IN BOOLEAN MODE" and "LOCK IN SHARE
                         // MODE" can be assembled one word at a time.
-                        let in_table = sqli_data::SQL_KEYWORDS
-                            .binary_search_by(|k| k.word.cmp(merged_upper.as_str()))
-                            .is_ok();
-                        
-                        if in_table {
-                            let lookup_result = sqli_data::lookup_word(&merged_upper);
-                            // Update the first token with merged value and new type
+                        if let Some(lookup_result) = sqli_data::lookup_entry(&merged[..sz3]) {
+                            // Update the first token with merged value and new type.
+                            // The value keeps its case, as written.
                             self.token_vec[left].token_type = lookup_result;
-                            // Update the value - store the original case version, not uppercase
-                            let merged_bytes = merged_original.as_bytes();
-                            let copy_len = merged_bytes.len().min(31); // Leave space for null terminator
-                            self.token_vec[left].val[..copy_len].copy_from_slice(&merged_bytes[..copy_len]);
+                            let copy_len = sz3.min(31); // Leave space for null terminator
+                            self.token_vec[left].val[..copy_len].copy_from_slice(&merged[..copy_len]);
                             self.token_vec[left].len = copy_len;
                             true
                         } else {

@@ -13,19 +13,15 @@ pub fn is_blacklisted(fingerprint: &str) -> bool {
         return false;
     }
     
-    // Build the v1 fingerprint with '0' prefix and uppercase
-    let mut fp2 = String::with_capacity(8);
-    fp2.push('0');
-    
-    for ch in fingerprint.chars() {
-        if ch >= 'a' && ch <= 'z' {
-            // Convert to uppercase
-            fp2.push((ch as u8 - 0x20) as char);
-        } else {
-            fp2.push(ch);
-        }
-    }
-    
+    // The v1 fingerprint: a '0' prefix, then the fingerprint. The table
+    // lookup ignores ASCII case, which is the upper-casing C does here.
+    let bytes = fingerprint.as_bytes();
+    let mut fp2 = [b'0'; 9];
+    let Some(room) = fp2.get_mut(1..=bytes.len()) else {
+        return false;
+    };
+    room.copy_from_slice(bytes);
+
     // Check if this fingerprint exists in the keywords table with type 'F'
-    sqli_data::lookup_word(&fp2) == crate::sqli::TokenType::Fingerprint
+    sqli_data::lookup_entry(&fp2[..=bytes.len()]) == Some(crate::sqli::TokenType::Fingerprint)
 }

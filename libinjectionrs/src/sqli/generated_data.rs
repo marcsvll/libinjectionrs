@@ -9624,32 +9624,38 @@ pub const SQL_KEYWORDS: &[Keyword] = &[
 
 use crate::sqli::TokenType;
 
+/// The entry of the keyword table for `word`, compared without ASCII case, or
+/// `None` when the table has no such entry. No allocation: the table is sorted
+/// by its upper-case keys, and `word` is upper-cased byte by byte as it is
+/// compared.
+pub fn lookup_entry(word: &[u8]) -> Option<TokenType> {
+    let idx = SQL_KEYWORDS
+        .binary_search_by(|k| {
+            k.word
+                .bytes()
+                .cmp(word.iter().map(|b| b.to_ascii_uppercase()))
+        })
+        .ok()?;
+    Some(match SQL_KEYWORDS[idx].token_type {
+        b'k' => TokenType::Keyword,
+        b'f' => TokenType::Function,
+        b'U' => TokenType::Union,
+        b'E' => TokenType::Expression,
+        b'T' => TokenType::Tsql,
+        b't' => TokenType::SqlType,
+        b'o' => TokenType::Operator,
+        b'&' => TokenType::LogicOperator,
+        b'v' => TokenType::Variable,
+        b'1' => TokenType::Number,
+        b'A' => TokenType::Collate,
+        b'B' => TokenType::Group,
+        b'F' => TokenType::Fingerprint,
+        _ => TokenType::Bareword,
+    })
+}
+
 pub fn lookup_word(word: &str) -> TokenType {
-    let upper = word.to_ascii_uppercase();
-    
-    // Binary search through sorted keywords
-    let result = SQL_KEYWORDS.binary_search_by(|k| k.word.cmp(&upper));
-    
-    if let Ok(idx) = result {
-        match SQL_KEYWORDS[idx].token_type {
-            b'k' => TokenType::Keyword,
-            b'f' => TokenType::Function,
-            b'U' => TokenType::Union,
-            b'E' => TokenType::Expression,
-            b'T' => TokenType::Tsql,
-            b't' => TokenType::SqlType,
-            b'o' => TokenType::Operator,
-            b'&' => TokenType::LogicOperator,
-            b'v' => TokenType::Variable,
-            b'1' => TokenType::Number,
-            b'A' => TokenType::Collate,
-            b'B' => TokenType::Group,
-            b'F' => TokenType::Fingerprint,
-            _ => TokenType::Bareword,
-        }
-    } else {
-        TokenType::Bareword
-    }
+    lookup_entry(word.as_bytes()).unwrap_or(TokenType::Bareword)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
