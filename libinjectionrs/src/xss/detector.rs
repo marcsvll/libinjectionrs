@@ -177,7 +177,11 @@ impl XssDetector {
                (attr_name[1] == b'n' || attr_name[1] == b'N') {
                 let event_name = &attr_name[2..];
                 for event in BLACK_ATTR_EVENTS {
-                    if Self::cstrcasecmp_with_null(event.name.as_bytes(), event_name) {
+                    // As C 4.0.3 does: compare over the shorter of the two, so an event name
+                    // that starts the attribute's (`onerrorx` for `onerror`) is that event,
+                    // and the comparison never reads past the attribute.
+                    let max_len = event_name.len().min(event.name.len());
+                    if Self::cstrcasecmp_with_null_limited(event.name.as_bytes(), event_name, max_len) {
                         return event.atype;
                     }
                 }

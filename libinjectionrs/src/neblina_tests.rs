@@ -144,3 +144,17 @@ fn a_byte_0xff_is_not_the_end_of_the_input() {
     assert!(detect_xss(b"<a \xff onerror=alert(1)>").is_injection());
     assert!(!detect_xss(b"<p \xff>").is_injection());
 }
+
+/// libinjection 4.0.3's event-handler names (updated from the WebKit, Blink and Gecko
+/// lists in 2025), compared as C compares them: an event name that starts the attribute's
+/// name counts (`onerrorx` is `onerror`), over the shorter of the two.
+#[test]
+fn event_handlers_are_libinjection_4_0_3s() {
+    for input in ["<img onerrorx=alert(1)>", "<div onbeforematch=alert(1)>", "<x oncontextlost=alert(1)>"] {
+        assert!(detect_xss(input.as_bytes()).is_injection(), "{input:?}");
+    }
+    // Names the browsers dropped, and C with them.
+    for input in ["<x onwebkitwillrevealbottom=alert(1)>", "<x ondomfocusin=alert(1)>"] {
+        assert!(!detect_xss(input.as_bytes()).is_injection(), "{input:?}");
+    }
+}
