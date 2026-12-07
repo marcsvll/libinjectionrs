@@ -96,3 +96,14 @@ fn only_what_browsers_strip_is_skipped_in_a_url_scheme() {
         assert!(!detect_xss(input.as_bytes()).is_injection(), "{input:?}");
     }
 }
+
+/// libinjection 4.0.0: "1.e", "10.10E", ".E" are no token, as MySQL's parser ignores them,
+/// so "1' or 1.e(1)" reads as "1' or (1)". They used to be a bareword, which hid the
+/// injection around them.
+#[test]
+fn a_number_with_e_and_no_exponent_is_no_token() {
+    assert_eq!(fingerprint("1' or 1.e(1)--").as_deref(), Some("s&(1)"));
+    for input in ["1 1.e/1", "SELECT 1.e.table_name", "Hi, 1.e be happy to assist"] {
+        assert_eq!(fingerprint(input), None, "{input:?}");
+    }
+}

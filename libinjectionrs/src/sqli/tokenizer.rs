@@ -1199,11 +1199,11 @@ impl<'a> SqliTokenizer<'a> {
             }
         }
         
-        // Check for invalid exponential format
-        if have_e && !have_exp {
-            let token = &self.input[start_pos..end_pos];
-            self.current.assign(TYPE_BAREWORD, start_pos, end_pos - start_pos, token);
-        } else {
+        // The very special form "1234.e", "10.10E", ".E" is no token at all: MySQL's
+        // parser ignores it, so "1' or 1.e(1)" is "1' or (1)" there (libinjection 4.0.0,
+        // https://gosecure.ai/blog/2021/10/19/a-scientific-notation-bug-in-mysql-left-aws-waf-clients-vulnerable-to-sql-injection/).
+        // It used to be a bareword, which hid the injection around it.
+        if !(have_e && !have_exp) {
             let token = &self.input[start_pos..end_pos];
             self.current.assign(TYPE_NUMBER, start_pos, end_pos - start_pos, token);
         }
