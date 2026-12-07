@@ -376,14 +376,16 @@ impl XssDetector {
             }
             first = false;
 
-            // Always ignore null characters
-            if decoded_char == 0 {
+            // Ignore nulls; browsers strip TAB, LF and CR anywhere in a URL
+            // (GHSA-r97g-xfh2-h3jj).
+            if decoded_char == 0 || decoded_char == 9 || decoded_char == 10 || decoded_char == 13 {
                 continue;
             }
 
-            // Always ignore vertical tab characters  
-            if decoded_char == 10 {
-                continue;
+            // A reference above 0xFF is no ASCII letter (C returns here so that its
+            // `(char)` cast cannot truncate &#330; into 'J').
+            if decoded_char > 255 {
+                return false;
             }
 
             // Convert to uppercase

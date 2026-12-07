@@ -40,6 +40,7 @@ gives.
 | 0.2.0 | `libinjectionrs: INTO OUTFILE is recognized in any case, as in C` | `1 into outfile 'a'` was let through; only upper-case `INTO` was recognized. |
 | 0.2.1 | `libinjectionrs: build from the committed tables; the C library is no longer a submodule` | No change in what is detected. The build reads nothing outside the crate and has no build script. |
 | 0.2.2 | `libinjectionrs: keyword lookups allocate nothing` | No change in what is detected. Every word looked up in the keyword table made an upper-case copy on the heap, every fingerprint check made two, and every pair of adjacent words two more; the table is now searched without case and the merged pair is built on the stack. |
+| 0.3.0 | `libinjectionrs: a URL scheme split by TAB, LF or CR is still that scheme (GHSA-r97g-xfh2-h3jj)` | `<a href="ja&#9;vascript:alert(1)">` and the same with a raw TAB or CR, `&#13;`, `&Tab;` or `&NewLine;` were not reported: the scheme comparison skipped only LF, while browsers strip TAB, LF and CR anywhere in a URL. Ported from libinjection 4.0.3 (`95f6df2`, `fdcb5fc`): `&Tab;` and `&NewLine;` decode, TAB, LF and CR are skipped, and a reference above 0xFF ends the comparison. Its cases are 4.0.3's `test_xss_url_whitespace`. |
 
 ## Known differences from the C library, kept
 

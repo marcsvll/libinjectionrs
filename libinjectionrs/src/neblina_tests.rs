@@ -1,7 +1,8 @@
 //! Regression tests of the fixes this fork carries. Every expected fingerprint
-//! is what the C library (libinjection 85e252a) returns for the same input.
+//! is what the C library (libinjection 85e252a) returns for the same input; the XSS
+//! verdicts below are those of libinjection 4.0.3 (`src/test_error_handling.c`).
 
-use crate::detect_sqli;
+use crate::{detect_sqli, detect_xss};
 
 fn fingerprint(input: &str) -> Option<String> {
     let result = detect_sqli(input.as_bytes());
@@ -41,5 +42,57 @@ fn into_outfile_is_recognized_in_any_case() {
         ("1 into dumpfile 'a'", "1ks"),
     ] {
         assert_eq!(fingerprint(input).as_deref(), Some(expected), "{input:?}");
+    }
+}
+
+/// GHSA-r97g-xfh2-h3jj: browsers strip TAB, LF and CR anywhere in a URL, so a scheme
+/// split by one, raw or as a character reference, is still that scheme. The cases are
+/// libinjection 4.0.3's `test_xss_url_whitespace`.
+#[test]
+fn a_url_scheme_split_by_tab_lf_or_cr_is_still_that_scheme() {
+    for input in [
+        "<a href=\"ja\tvascript:alert(1)\">x</a>",
+        "<a href=\"ja\rvascript:alert(1)\">x</a>",
+        "<a href=\"ja&#9;vascript:alert(1)\">x</a>",
+        "<a href=\"ja&#x09;vascript:alert(1)\">x</a>",
+        "<a href=\"ja&#13;vascript:alert(1)\">x</a>",
+        "<a href=\"ja&#10;vascript:alert(1)\">x</a>",
+        "<a href=\"ja&Tab;vascript:alert(1)\">x</a>",
+        "<a href=\"ja&NewLine;vascript:alert(1)\">x</a>",
+        "<a href=\"&Tab;javascript:alert(1)\">x</a>",
+        "<form action=\"ja\tvascript:alert(1)\">",
+        "<button formaction=\"ja&#9;vascript:alert(1)\">x</button>",
+        "<a href=\"vb&#9;script:x\">x</a>",
+        "<a href=\"da&#9;ta:text/html,x\">x</a>",
+        "<a href=\"vb&NewLine;script:x\">x</a>",
+        "<a href=\"view-so&Tab;urce:http://x\">x</a>",
+        "<a href=\"ja&Tab;&Tab;vascript:alert(1)\">x</a>",
+        "<a href=\"ja&#9;&#0;vascript:alert(1)\">x</a>",
+        "<a href='ja&Tab;vascript:alert(1)'>x</a>",
+        "<a href=ja&Tab;vascript:alert(1)>x</a>",
+        "<a href=`ja&Tab;vascript:alert(1)`>x</a>",
+        "<a href=\"java&#330;\">x</a>",
+        "<a href=\"data&#x1004A;:\">x</a>",
+        "<a href=\"java\t\">x</a>",
+        "<a href=\"view-so\t&#9;urce:http://x\">x</a>",
+    ] {
+        assert!(detect_xss(input.as_bytes()).is_injection(), "{input:?}");
+    }
+}
+
+#[test]
+fn only_what_browsers_strip_is_skipped_in_a_url_scheme() {
+    for input in [
+        "<a href=\"http://ex&#9;ample.com/&Tab;\">x</a>",
+        "<a href=\"ja&tab;vascript:alert(1)\">x</a>",
+        "<a href=\"ja&Tabvascript:alert(1)\">x</a>",
+        "<a href=\"ja\x0bvascript:alert(1)\">x</a>",
+        "<a href=\"&#330;avascript:alert(1)\">x</a>",
+        "<a href=\"ja&Tab",
+        "<a href=\"ja&NewLin",
+        "<a href=\"ja&NewLinvascript:alert(1)\">x</a>",
+        "<a href=\"ht&Tab;tp://x\">x</a>",
+    ] {
+        assert!(!detect_xss(input.as_bytes()).is_injection(), "{input:?}");
     }
 }
