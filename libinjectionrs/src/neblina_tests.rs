@@ -107,3 +107,16 @@ fn a_number_with_e_and_no_exponent_is_no_token() {
         assert_eq!(fingerprint(input), None, "{input:?}");
     }
 }
+
+/// libinjection 4.0.1 (#94): after an operand, LIKE is the operator even before a
+/// parenthesis; only a LIKE that opens an expression (`SELECT LIKE(...`) is a function.
+#[test]
+fn like_after_an_operand_is_the_operator() {
+    for (input, expected) in [
+        ("1' LIKE (SELECT 1)--", "so(E1"),
+        ("1 LIKE (SELECT 1)", "1o(E1"),
+        ("admin' AND 1=1 LIKE (1)--", "s&1o("),
+    ] {
+        assert_eq!(fingerprint(input).as_deref(), Some(expected), "{input:?}");
+    }
+}
