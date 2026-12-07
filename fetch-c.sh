@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Fetches the C libinjection this crate was translated from, for its test vectors: the commit the
-# upstream repository had as a submodule, by commit,
+# Fetches the C libinjection this crate follows, for its test vectors: release 4.0.3 (the
+# crate was translated from 85e252a and ported forward to it, NEBLINA.md), by commit,
 # with the tarball's sha256 checked. The checkout lands in libinjection-c/,
 # which git ignores: no C source is committed here.
 set -euo pipefail
 cd "$(dirname "$0")"
-COMMIT=85e252a28981d479822092bad235bb75beb7edfa
-SHA256=72f82e86691b535e1bdf103e99fc18a2917eb23dd9c2b07d90a0682dd6bb5ad3
+COMMIT=40946c5c6a0800a6d6c77d829635e66a6353a934
+SHA256=e477b72d1e223ebeeffc2889cbf7b81072ad5ed9c4892309ad2a688010c55d94
 DEST=libinjection-c
 if [ -f "$DEST/.commit" ] && [ "$(cat "$DEST/.commit")" = "$COMMIT" ]; then
   echo "fetch-c: libinjection $COMMIT already in $DEST"; exit 0

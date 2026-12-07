@@ -4,7 +4,9 @@
 (<https://github.com/marcsvll/zentinel-modsec>) builds, maintained as that project's own
 code. It started from <https://github.com/saarw/libinjectionrs> at `a43ca33`, the commit
 published as `libinjectionrs` 0.1.1 on crates.io, a translation of the C libinjection at
-`85e252a`. The license is unchanged (BSD-3-Clause, `LICENSE`).
+`85e252a`. Since 0.4.0 it follows libinjection 4.0.3 (`40946c5`): the changes of the C
+library since `85e252a` that change a verdict are ported, and the test suite reads 4.0.3's
+vectors. The license is unchanged (BSD-3-Clause, `LICENSE`).
 
 The crate builds from what is committed here and nothing else. Upstream kept the C
 library as a git submodule and generated the keyword tables from it in a build script
@@ -41,11 +43,16 @@ gives.
 | 0.2.1 | `libinjectionrs: build from the committed tables; the C library is no longer a submodule` | No change in what is detected. The build reads nothing outside the crate and has no build script. |
 | 0.2.2 | `libinjectionrs: keyword lookups allocate nothing` | No change in what is detected. Every word looked up in the keyword table made an upper-case copy on the heap, every fingerprint check made two, and every pair of adjacent words two more; the table is now searched without case and the merged pair is built on the stack. |
 | 0.3.0 | `libinjectionrs: a URL scheme split by TAB, LF or CR is still that scheme (GHSA-r97g-xfh2-h3jj)` | `<a href="ja&#9;vascript:alert(1)">` and the same with a raw TAB or CR, `&#13;`, `&Tab;` or `&NewLine;` were not reported: the scheme comparison skipped only LF, while browsers strip TAB, LF and CR anywhere in a URL. Ported from libinjection 4.0.3 (`95f6df2`, `fdcb5fc`): `&Tab;` and `&NewLine;` decode, TAB, LF and CR are skipped, and a reference above 0xFF ends the comparison. Its cases are 4.0.3's `test_xss_url_whitespace`. |
+| 0.4.0 | `libinjectionrs: 1.e and the like are no token, as MySQL reads them` | libinjection 4.0.0. `1' or 1.e(1)--` was not reported: MySQL ignores `1.e`, the port read it as a bareword. |
+| 0.4.0 | `libinjectionrs: LIKE after an operand is the operator, before a parenthesis too` | libinjection 4.0.1 (#94). Fingerprints only: `1' LIKE (SELECT 1)--` is `so(E1`, was `sf(E1`. |
+| 0.4.0 | `libinjectionrs: the MySQL charset introducers of libinjection 4.0.2` | #101. `_utf8mb4`, `_utf16`, `_gb18030` and five more are SQL types; `' or _gb18030'1'='1` was not reported. |
+| 0.4.0 | `libinjectionrs: a 0xFF byte is not the end of the input in the HTML5 tokenizer` | libinjection 4.0.1 (#93). C read 0xFF as the end where char is signed, and the port copied it: `<a \xff onerror=alert(1)>` was not reported. |
+| 0.4.0 | `libinjectionrs: the event-handler names of libinjection 4.0.3, compared as C compares them` | 432 names (145 added, 11 dropped), and an event name that starts the attribute's counts, over the shorter length (C's bounded prefix comparison; the port compared whole names). |
+| 0.4.0 | `libinjectionrs: sp_password is found in input that is not UTF-8` | Not from C: the port searched the input converted to `&str`, which one byte that is not UTF-8 emptied, so a comment-ending fingerprint with `sp_password` was let through. Found by the engine's differential fuzz target on raw bytes. |
+| 0.4.0 | `libinjectionrs: the test vectors of libinjection 4.0.3 (0.4.0)` | `fetch-c.sh` fetches 4.0.3. Over every sample file of 4.0.3's `data/` (3,572 inputs), the port and C 4.0.3 give the same fingerprint and the same XSS verdict; the port at 0.3.0 differed on 25. |
 
 ## Known differences from the C library, kept
 
-- XSS: C compares an attribute name with each `on…` event-handler name as a prefix
-  (`onerrorx` counts as `onerror`); this port compares the whole name.
 - SQLi: a fingerprint that ends in a comment is an injection when the input contains
   `sp_password`; C looks for it in lower case only, this port ignores case.
 - Values with a NUL inside have not been compared in detail.

@@ -1,6 +1,6 @@
-//! Regression tests of the fixes this fork carries. Every expected fingerprint
-//! is what the C library (libinjection 85e252a) returns for the same input; the XSS
-//! verdicts below are those of libinjection 4.0.3 (`src/test_error_handling.c`).
+//! Regression tests of the fixes this fork carries. Every expected value is what the C
+//! library, libinjection 4.0.3, returns for the same input (the first ones were taken
+//! from 85e252a and are the same in 4.0.3).
 
 use crate::{detect_sqli, detect_xss};
 
