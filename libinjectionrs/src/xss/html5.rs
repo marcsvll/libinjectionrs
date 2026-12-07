@@ -142,14 +142,14 @@ impl<'a> Html5State<'a> {
         None
     }
     
-    // Match C h5_skip_white exactly: includes 0x00 for IE compatibility
-    // CRITICAL: C uses signed char, so any byte >= 128 becomes negative and is returned as-is
-    fn h5_skip_white(&mut self) -> Option<i8> {
+    // Match C h5_skip_white exactly: includes 0x00 for IE compatibility. Returns the next
+    // non-whitespace byte as an unsigned value, or -1 (CHAR_EOF) at the end: as libinjection
+    // 4.0.1 (#93), where C returned a plain char and a 0xFF byte read as CHAR_EOF on
+    // platforms whose char is signed, which this port copied.
+    fn h5_skip_white(&mut self) -> Option<i32> {
         while self.pos < self.len {
-            let ch_unsigned = self.s[self.pos];
-            let ch_signed = ch_unsigned as i8;  // Convert to signed like C does: char ch = hs->s[hs->pos]
-            
-            match ch_signed {
+            let ch = self.s[self.pos];
+            match ch {
                 0x00 | 0x20 | 0x09 | 0x0A => {  // case 0x00, case 0x20, etc.
                     self.pos += 1;
                 }
@@ -158,9 +158,7 @@ impl<'a> Html5State<'a> {
                 }
                 _ => {
                     // default: return ch;
-                    // In C, this returns the signed char value
-                    // For 0xFF, this returns -1 (CHAR_EOF)
-                    return Some(ch_signed);
+                    return Some(i32::from(ch));
                 }
             }
         }

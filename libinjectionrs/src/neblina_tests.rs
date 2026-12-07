@@ -135,3 +135,12 @@ fn mysql_charset_introducers_are_sql_types() {
         assert_eq!(fingerprint(input).as_deref(), Some(expected), "{input:?}");
     }
 }
+
+/// libinjection 4.0.1 (#93): a 0xFF byte is not the end of the input in the HTML5
+/// tokenizer. C read it as CHAR_EOF where char is signed, and this port copied that, so
+/// an attribute after the byte was never seen.
+#[test]
+fn a_byte_0xff_is_not_the_end_of_the_input() {
+    assert!(detect_xss(b"<a \xff onerror=alert(1)>").is_injection());
+    assert!(!detect_xss(b"<p \xff>").is_injection());
+}

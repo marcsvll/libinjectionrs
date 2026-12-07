@@ -56,9 +56,9 @@ fn test_fuzz_differential_8ce9746b() {
         112, 10, 47, 96, 2, 34, 96, 32, 34
     ];
     let detector = XssDetector::new();
-    // This test currently fails - Rust returns Xss but C returns Safe
-    // We expect it to return Safe to match C behavior
-    assert_eq!(detector.detect(input), XssResult::Safe);
+    // C before 4.0.1 returned Safe: its h5_skip_white read a 0xFF byte as CHAR_EOF where
+    // char is signed. libinjection 4.0.3 reports it (#93), and so does this port.
+    assert_eq!(detector.detect(input), XssResult::Xss);
 }
 
 #[test]
@@ -126,9 +126,9 @@ fn test_fuzz_differential_crash_472cde1c() {
         39, 167, 1, 61, 96, 96, 47, 13
     ];
     let detector = XssDetector::new();
-    // This test currently fails - Rust returns Xss but C returns Safe
-    // We expect it to return Safe to match C behavior
-    assert_eq!(detector.detect(input), XssResult::Safe);
+    // C before 4.0.1 returned Safe: its h5_skip_white read a 0xFF byte as CHAR_EOF where
+    // char is signed. libinjection 4.0.3 reports it (#93), and so does this port.
+    assert_eq!(detector.detect(input), XssResult::Xss);
 }
 
 #[test]
