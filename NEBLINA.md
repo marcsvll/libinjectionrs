@@ -51,6 +51,23 @@ gives.
 | 0.4.0 | `libinjectionrs: sp_password is found in input that is not UTF-8` | Not from C: the port searched the input converted to `&str`, which one byte that is not UTF-8 emptied, so a comment-ending fingerprint with `sp_password` was let through. Found by the engine's differential fuzz target on raw bytes. |
 | 0.4.0 | `libinjectionrs: the test vectors of libinjection 4.0.3 (0.4.0)` | `fetch-c.sh` fetches 4.0.3. Over every sample file of 4.0.3's `data/` (3,572 inputs), the port and C 4.0.3 give the same fingerprint and the same XSS verdict; the port at 0.3.0 differed on 25. |
 
+## What 0.4.0 stops reporting
+
+Following libinjection 4.0.3 is not only additions. Against 0.3.0 (C `85e252a` plus the
+advisory's fix), on 531,945 values of the engine's comparison corpus, SQL injection is
+reported for 301 more and 68 fewer, XSS for 185 more and none fewer:
+
+- the 68 are browser-test XSS payloads still percent-encoded, which the old tokenizer
+  happened to read as SQL;
+- `1.e` being no token lets through inputs that read as SQL only with it, such as
+  `1'||1.e#` or `x' or 1.eunion select 1--` (a syntax error in MySQL, which ignores
+  `1.e`); `-1 union select 1.e,2--`, valid where `1.e` reads as `1.` with an alias, is
+  still reported by other CRS rules at paranoia 1;
+- the 11 event names browsers dropped are no longer XSS attributes: `ondomfocusin`,
+  `ondomfocusout`, `onforminput`, `onoverconstrained`, `onwebglcontextchanged`,
+  `onwebkitregionoversetchange`, `onwebkitspeechchange`, `onwebkitwillrevealbottom`,
+  `onwebkitwillrevealleft`, `onwebkitwillrevealright`, `onwebkitwillrevealtop`.
+
 ## Known differences from the C library, kept
 
 - SQLi: a fingerprint that ends in a comment is an injection when the input contains
