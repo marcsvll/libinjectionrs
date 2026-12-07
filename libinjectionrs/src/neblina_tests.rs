@@ -120,3 +120,18 @@ fn like_after_an_operand_is_the_operator() {
         assert_eq!(fingerprint(input).as_deref(), Some(expected), "{input:?}");
     }
 }
+
+/// libinjection 4.0.2 (#101): the MySQL charset introducers `_utf8mb4`, `_utf8mb3`,
+/// `_utf16`, `_utf16le`, `_utf32`, `_ucs2`, `_gb18030` and `_cp1256` are SQL types; the
+/// misspelt `_usc2` is gone.
+#[test]
+fn mysql_charset_introducers_are_sql_types() {
+    for (input, expected) in [
+        ("1' UNION SELECT _utf8mb4'admin'--", "sUEsc"),
+        ("1' UNION SELECT _UTF16'a'--", "sUEsc"),
+        ("' or _gb18030'1'='1", "s&sos"),
+        ("1' union select _ucs2 0x41--", "sUE1c"),
+    ] {
+        assert_eq!(fingerprint(input).as_deref(), Some(expected), "{input:?}");
+    }
+}
