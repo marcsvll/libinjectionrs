@@ -158,3 +158,15 @@ fn event_handlers_are_libinjection_4_0_3s() {
         assert!(!detect_xss(input.as_bytes()).is_injection(), "{input:?}");
     }
 }
+
+/// A fingerprint that ends in a comment is an injection when the input holds
+/// `sp_password`. The port looked for it in the input read as UTF-8, so one byte that is
+/// not UTF-8 hid it. Found by the engine's differential fuzz target on raw bytes; C 4.0.3
+/// reports `nc` for the same bytes.
+#[test]
+fn sp_password_is_found_in_input_that_is_not_utf8() {
+    let input = b"\x92|_U#\x92\x92sp_passwordFU#";
+    let result = detect_sqli(input);
+    assert!(result.is_injection());
+    assert_eq!(result.fingerprint.map(|f| f.as_str().to_string()).as_deref(), Some("nc"));
+}

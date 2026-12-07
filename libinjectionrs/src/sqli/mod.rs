@@ -1138,8 +1138,11 @@ impl<'a> SqliState<'a> {
     }
     
     fn contains_sp_password(&self) -> bool {
-        let input_str = core::str::from_utf8(self.input).unwrap_or("");
-        input_str.to_ascii_lowercase().contains("sp_password")
+        // On the bytes, as C's my_memmem: the input need not be UTF-8. Without case,
+        // unlike C (NEBLINA.md, known differences).
+        self.input
+            .windows(b"sp_password".len())
+            .any(|w| w.eq_ignore_ascii_case(b"sp_password"))
     }
     
     fn handle_two_token_whitelist(&self) -> bool {
